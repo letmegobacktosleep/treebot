@@ -85,6 +85,10 @@ class TreeLoggingCog(commands.Cog):
             logger.warning(f"Unknown error when fetching edited_at.\n{e}")
             return
 
+        # skip if guild invalid
+        if message.guild is None:
+            return
+
         # fetch the general config
         config = await self.config.get_data(message.guild.id, "general")
         # skip if the config is not set up correctly
@@ -129,11 +133,35 @@ class TreeLoggingCog(commands.Cog):
             timestamp = datetime.fromtimestamp(timestamp=timestamp, tz=pytz.utc)
             # fetch the next water time
             next_water, water_duration = await self.next_water.fetch_guild(guild_id=guild_id)
-            # skip logging if it is before edited_at or next_water
-            if (
-                timestamp <= edited_at or
-                timestamp <= next_water
-            ):
+            # skip logging if it is before edited_at
+            if timestamp <= edited_at:
+                return
+            # if it is before next water, the cooldown might have been reduced by a "vote"
+            if timestamp <= (next_water - timedelta(minutes=1)):
+                # update end time of most recent log
+                df = await self.tree_logs.read_log(
+                    guild_id=guild_id,
+                    start=next_water - water_duration - timedelta(seconds=1),
+                    end=next_water + timedelta(seconds=1),
+                    filter_logs=("water",)
+                )
+                if df is not None and not df.empty:
+                    last_log = df.iloc[-1]
+                    await self.tree_logs.update_log(
+                        guild_id=guild_id,
+                        old_start=last_log["start"],
+                        new_end=timestamp
+                    )
+                # update next_water
+                await self.next_water.update_guild(
+                    guild_id=guild_id,
+                    timestamp=timestamp,
+                    # do not modify duration, if it is reduced due to the "vote",
+                    # it will mess up checks for "time delta less than last duration"
+                    duration=water_duration
+                )
+                return
+            if timestamp <= next_water:
                 return
             # offset if the time delta is less than the last recorded duration
             if (timestamp - edited_at) < water_duration:
