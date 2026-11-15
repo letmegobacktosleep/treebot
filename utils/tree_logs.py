@@ -233,7 +233,7 @@ class TreeLogFile:
         guild_id: int,
         old_start: datetime,
         new_end: datetime
-    ) -> None:
+    ) -> bool:
         """
         Update the end time of the water log with the matching start time
 
@@ -243,37 +243,45 @@ class TreeLogFile:
         :type old_start: datetime
         :param new_end: The new ending time of the log to be modified
         :type new_end: datetime
+        :return: Whether the log was updated
+        :rtype: bool
         """
         log_path = self.dir.joinpath(f"{guild_id}.csv")
+
+        def update_csv() -> bool:
+            df = pandas.read_csv(
+                log_path,
+                parse_dates=["start", "end"],
+                date_format=DATETIME_STRING_FORMAT
+            )
+
+            # find the water row whose start time is closest to old_start.
+            old_start_naive = old_start.replace(tzinfo=None)
+            water_rows = df.index[df["type"] == "water"]
+            if len(water_rows) == 0:
+                return False
+
+            start_times = pandas.to_datetime(df.loc[water_rows, "start"])
+            differences = (start_times - old_start_naive).abs()
+            closest_idx = differences.idxmin()
+            difference = differences.min()
+
+            # update only when the closest start is within one second.
+            if difference <= pandas.Timedelta(seconds=1):
+                df.loc[closest_idx, "end"] = new_end.strftime(DATETIME_STRING_FORMAT)
+                df.to_csv(log_path, index=False, encoding="utf-8")
+                return True
+
+            # nothing happened, return False
+            return False
 
         while not self.loaded:
             await asyncio.sleep(1)
 
         async with self.mutex[guild_id]:
-            def update_csv() -> None:
-                df = pandas.read_csv(
-                    log_path,
-                    parse_dates=["start", "end"],
-                    date_format=DATETIME_STRING_FORMAT
-                )
+            log_updated = await asyncio.to_thread(update_csv)
 
-                # find the water row whose start time is closest to old_start.
-                old_start_naive = old_start.replace(tzinfo=None)
-                water_rows = df.index[df["type"] == "water"]
-                if len(water_rows) == 0:
-                    return
-
-                start_times = pandas.to_datetime(df.loc[water_rows, "start"])
-                differences = (start_times - old_start_naive).abs()
-                closest_idx = differences.idxmin()
-                difference = differences.min()
-
-                # update only when the closest start is within one second.
-                if difference <= pandas.Timedelta(seconds=1):
-                    df.loc[closest_idx, "end"] = new_end.strftime(DATETIME_STRING_FORMAT)
-                    df.to_csv(log_path, index=False, encoding="utf-8")
-
-            await asyncio.to_thread(update_csv)
+        return log_updated
 
 class TreeNextWater:
     """

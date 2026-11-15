@@ -137,7 +137,7 @@ class TreeLoggingCog(commands.Cog):
             if timestamp <= edited_at:
                 return
             # if it is before next water, the cooldown might have been reduced by a "vote"
-            if timestamp <= (next_water - timedelta(minutes=1)):
+            if timestamp < (next_water - timedelta(minutes=1)):
                 # update end time of most recent log
                 df = await self.tree_logs.read_log(
                     guild_id=guild_id,
@@ -145,21 +145,23 @@ class TreeLoggingCog(commands.Cog):
                     end=next_water + timedelta(seconds=1),
                     filter_logs=("water",)
                 )
+                log_updated = False
                 if df is not None and not df.empty:
                     last_log = df.iloc[-1]
-                    await self.tree_logs.update_log(
+                    log_updated = await self.tree_logs.update_log(
                         guild_id=guild_id,
                         old_start=last_log["start"],
                         new_end=timestamp
                     )
-                # update next_water
-                await self.next_water.update_guild(
-                    guild_id=guild_id,
-                    timestamp=timestamp,
-                    # do not modify duration, if it is reduced due to the "vote",
-                    # it will mess up checks for "time delta less than last duration"
-                    duration=water_duration
-                )
+                # only modify next_water if the log was successfully updated
+                if log_updated:
+                    await self.next_water.update_guild(
+                        guild_id=guild_id,
+                        timestamp=timestamp,
+                        # do not modify duration, if it is reduced due to the "vote",
+                        # it will mess up checks for "time delta less than last duration"
+                        duration=water_duration
+                    )
                 return
             if timestamp <= next_water:
                 return
