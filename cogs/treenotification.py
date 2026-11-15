@@ -378,7 +378,7 @@ class TreeNotifCog(commands.Cog):
         checks whether the modal button with the bugnet exists
         """
         # check for "bugnet" (custom emoji, no unicode equivalent)
-        if "bugnet" in buttons:
+        if ("bugnet" in buttons) or ("🐛" in buttons):
             return True
         # all buttons become 🧺 for fruit catching,
         # the bugnet button only exists if there is also 💧 and 🔄
@@ -395,7 +395,7 @@ class TreeNotifCog(commands.Cog):
         """
         checks whether the modal button with the basket exists
         """
-        if "🧺" in buttons:
+        if ("🧺" in buttons) or ("🍎" in buttons):
             return True
         return False
 
