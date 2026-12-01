@@ -198,6 +198,7 @@ class ConfigCog(commands.Cog):
         app_commands.Choice(name="insect", value="insect"),
         app_commands.Choice(name="fruit", value="fruit"),
         app_commands.Choice(name="water", value="water"),
+        app_commands.Choice(name="early_water", value="early_water"),
     ])
     async def cmd_test_notifications(
         self,
@@ -227,7 +228,8 @@ class ConfigCog(commands.Cog):
         index_map = {
             "insect": 0,
             "fruit": 1,
-            "water": 2
+            "water": 2,
+            "early_water": 3,
         }
         index = index_map.get(category.value, 0)
         # function for string substitution
@@ -240,7 +242,7 @@ class ConfigCog(commands.Cog):
             return match[index]
         # alter the message string with the correct index
         content = re.sub(
-            r"`.+?``.+?``.+?`",
+            r"`.+?``.+?``.+?``.+?`",
             lambda match, index=index: substitute_string(match=match, index=index),
             content
         )

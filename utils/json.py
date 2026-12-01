@@ -156,7 +156,7 @@ class BotConfigFile:
                             "early_water": False, # bool, whether to notify for early water
                             "max_notif_age": 1, # integer, how old a notification can be before it is deleted
                             "persistence": "delete_after_event", # when the messsage should be deleted, ["delete_immediately", "delete_after_event", "delete_after_expiry", "never_delete"]
-                            "message": "`ping` `Catch the insect!``Collect the fruit!``Water the tree!`",
+                            "message": "`ping` `Catch the insect!``Collect the fruit!``Water the tree... now!``Water the tree!`",
                             "insect_role_id": "",
                             "fruit_role_id": "",
                             "water_role_id": "",

@@ -43,7 +43,7 @@ class TreeNotifCog(commands.Cog):
             "insect":      0,
             "fruit":       1,
             "water":       2,
-            "early_water": 2, # same as water
+            "early_water": 3,
         }
 
     @commands.Cog.listener()
@@ -306,7 +306,7 @@ class TreeNotifCog(commands.Cog):
                 index = self.index_map.get(category, 2)
                 # alter the message string with the correct index
                 content = re.sub(
-                    r"`.+?``.+?``.+?`",
+                    r"`.+?``.+?``.+?``.+?`",
                     lambda match, index=index: self.substitute_string(match=match, index=index),
                     content
                 )
